@@ -18,6 +18,8 @@ if (serviceAccountKey) {
       databaseURL: databaseURL
     });
     console.log("Firebase Admin SDK initialized successfully with Realtime Database.");
+    console.log("Project ID:", admin.app().options.credential.projectId || serviceAccount.project_id);
+    console.log("Database URL:", databaseURL);
   } catch (error) {
     console.error("Error parsing FIREBASE_SERVICE_ACCOUNT environment variable:", error);
   }
@@ -27,6 +29,30 @@ if (serviceAccountKey) {
 
 app.get('/', (req, res) => {
   res.send('Convo-X Backend Running');
+});
+
+// Debug endpoint to check top-level keys of the Realtime Database
+app.get('/debugRoot', async (req, res) => {
+  try {
+    const snapshot = await admin.database().ref('/').once('value');
+    const data = snapshot.val();
+    const keys = data ? Object.keys(data) : [];
+    
+    res.status(200).json({
+      success: true,
+      projectId: admin.app().options.credential.projectId || "Check environment variable",
+      databaseURL: databaseURL,
+      keys: keys
+    });
+  } catch (error) {
+    console.error("Error in debugRoot:", error);
+    res.status(500).json({
+      success: false,
+      error: error.message,
+      projectId: admin.app().options.credential.projectId || "Unknown",
+      databaseURL: databaseURL
+    });
+  }
 });
 
 // Debug endpoint to check full user data from Firebase
