@@ -1,0 +1,12 @@
+{
+  "name": "convo-x-backend",
+  "version": "1.0.0",
+  "description": "Minimal backend for Convo-X notifications",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}
