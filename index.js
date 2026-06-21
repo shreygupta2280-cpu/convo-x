@@ -3,7 +3,7 @@ const admin = require('firebase-admin');
 const app = express();
 const port = process.env.PORT || 3000;
 
-// Enable JSON body parsing for POST requests
+// Enable JSON body parsing
 app.use(express.json());
 
 // Initialize Firebase Admin SDK
@@ -25,13 +25,36 @@ if (serviceAccountKey) {
   console.warn("FIREBASE_SERVICE_ACCOUNT environment variable is missing. FCM functionality will be disabled.");
 }
 
-// Root Endpoint
 app.get('/', (req, res) => {
   res.send('Convo-X Backend Running');
 });
 
-// Temporary GET endpoint for testing notifications via browser
-// Usage: https://convo-x-fk5z.onrender.com/testNotification?uid=USER_ID_HERE
+// Debug endpoint to check full user data from Firebase
+app.get('/debugUser', async (req, res) => {
+  const uid = req.query.uid;
+  if (!uid) {
+    return res.status(400).json({ success: false, error: 'Missing uid parameter' });
+  }
+
+  try {
+    const snapshot = await admin.database().ref(`Users/${uid}`).once('value');
+    const userData = snapshot.val();
+
+    if (!userData) {
+      return res.status(404).json({ success: false, error: `No user found at path Users/${uid}`, path: `Users/${uid}` });
+    }
+
+    res.status(200).json({
+      success: true,
+      uid: uid,
+      data: userData
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Temporary GET endpoint for testing notifications
 app.get('/testNotification', async (req, res) => {
   const uid = req.query.uid;
 
@@ -43,7 +66,7 @@ app.get('/testNotification', async (req, res) => {
   }
 
   try {
-    // 1. Fetch the FCM token for the specific UID from Realtime Database
+    // 1. Fetch token from Realtime Database
     const snapshot = await admin.database().ref(`Users/${uid}/fcmToken`).once('value');
     const fcmToken = snapshot.val();
 
@@ -54,7 +77,7 @@ app.get('/testNotification', async (req, res) => {
       });
     }
 
-    // 2. Prepare the notification payload
+    // 2. Prepare message
     const message = {
       notification: {
         title: "Convo-X Test",
@@ -63,7 +86,7 @@ app.get('/testNotification', async (req, res) => {
       token: fcmToken,
     };
 
-    // 3. Send the message via FCM
+    // 3. Send via FCM
     const response = await admin.messaging().send(message);
     console.log('Successfully sent test message:', response);
 
@@ -83,7 +106,7 @@ app.get('/testNotification', async (req, res) => {
   }
 });
 
-// POST endpoint for production notification sending
+// POST endpoint to send notifications (for production use)
 app.post('/sendNotification', async (req, res) => {
   const { receiverToken, title, body } = req.body;
 
@@ -118,7 +141,6 @@ app.post('/sendNotification', async (req, res) => {
   }
 });
 
-// Start Server
 app.listen(port, () => {
   console.log(`Server is running on port ${port}`);
 });
